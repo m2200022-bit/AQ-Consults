@@ -2948,9 +2948,9 @@ async function runSideTasks(){
 
 
 /* ===================== نسخة تلقائية إلى مجلد على جهاز المدير =====================
-   يختار المدير المجلد مرة واحدة، وتُحفظ فيه نسخة كاملة كلما فُتح النظام (ملف لكل يوم، آخر 30 يوماً).
+   يختار المدير المجلد مرة واحدة، وتُحفظ فيه نسخة كاملة كلما فُتح النظام (ملف لكل يوم، آخر 3 أيام).
    تعمل في Chrome وEdge على الكمبيوتر (File System Access API). */
-const LB_FILE_RX=/^نسخة_الاستشارات_\d{4}-\d\d-\d\d\.json$/, LB_KEEP=30;
+const LB_FILE_RX=/^نسخة_الاستشارات_\d{4}-\d\d-\d\d\.json$/, LB_KEEP=3;
 const lb={ folder:'', last:lsGet('aq_lb_last')||'', needsPermission:false, busy:false };
 function lbStore(mode, fn){
   return new Promise((res,rej)=>{
