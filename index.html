@@ -2680,7 +2680,7 @@ function settingsView(){
       <div class="btn-row"><button class="btn" data-action="export-backup">${ic('download')}تنزيل نسخة احتياطية</button><label class="btn" style="cursor:pointer">${ic('upload')}استعادة من نسخة<input type="file" id="restoreFile" accept="application/json" hidden></label></div>
     </div></div>
   </div>
-  ${state.secure?externalPanelHtml():''}
+  <!-- النسخ الخارجية على GitHub أُوقفت؛ النسخ على مجلد OneDrive فقط -->
   <div class="panel"><div class="panel-head"><h3>${ic('lightbulb')}المقترحات والملاحظات</h3></div><div class="panel-body">
     <div class="inline-form" style="margin-bottom:10px"><input type="text" id="sugInput" placeholder="اكتب مقترحاً جديداً…"><button class="btn btn-primary" data-action="add-sug">${ic('plus')}إضافة</button></div>
     ${(state.settings.suggestions||[]).length?`<ul class="list-plain">${state.settings.suggestions.map((s,i)=>`<li>${ic('dot')}<span class="grow">${esc(s)}</span><button class="btn btn-ghost btn-icon btn-sm" data-action="edit-sug" data-idx="${i}" title="تعديل">${ic('pencil')}</button><button class="btn btn-ghost btn-icon btn-sm" data-action="del-sug" data-idx="${i}" title="حذف">${ic('trash-2')}</button></li>`).join('')}</ul>`:emptyHtml('lightbulb','لا توجد مقترحات')}
