@@ -832,8 +832,8 @@ function handleWriteError(e, quiet){
 const KEYS = { c:'consultations_v2', m:'messages_v2', a:'audit_v2', p:'profiles_v2', b:'branding_v1', s:'suggestions_v1', sn:'snippets_v1', st:'settings_v1', ai:'archive_index', t:'templates_v1' };
 const DEFAULTS = { c:[], m:[], a:[], p:null, b:{logoUrl:''}, s:[], sn:null, st:{}, ai:{periods:[]}, t:{} };
 const DEFAULT_PROFILES = {
-  admin: { name:'الإدارة', email:'', phone:'', username:'admin', password:'admin123' },
-  consultant: { name:'د. عقيل محمد المقطري', email:'', phone:'', username:'aqeel', password:'aqeel123' }
+  admin: { name:'الإدارة', email:'', phone:'', username:'admin', password:'' },
+  consultant: { name:'د. عقيل محمد المقطري', email:'', phone:'', username:'aqeel', password:'' }
 };
 const LEGACY_OUT = { pending:'تحت الإجابة', answered:'تمت الإجابة', to_publish:'معتمدة', published:'مؤرشفة', declined:'اعتذار' };
 const kref = k => doc(db,'app_state', k.startsWith('ar:') ? 'archive_'+k.slice(3) : KEYS[k]);
