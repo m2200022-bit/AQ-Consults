@@ -27,7 +27,7 @@ errors=[]
 def shot(page, name, full=True):
     page.wait_for_timeout(350); page.screenshot(path=f'{OUT}/{name}.png', full_page=full)
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=p.chromium.launch(executable_path=os.environ['AQ_CHROME']) if os.environ.get('AQ_CHROME') else p.chromium.launch()
     ctx=b.new_context(viewport={'width':1366,'height':860}, locale='ar')
     ctx.add_init_script("window.__seed="+json.dumps(seed, ensure_ascii=False)+";")
     def route(r):

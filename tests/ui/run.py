@@ -27,7 +27,7 @@ errors=[]
 def shot(page, name, full=True):
     page.wait_for_timeout(350); page.screenshot(path=f'{OUT}/{name}.png', full_page=full)
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=p.chromium.launch(executable_path=os.environ['AQ_CHROME']) if os.environ.get('AQ_CHROME') else p.chromium.launch()
     ctx=b.new_context(viewport={'width':1366,'height':860}, locale='ar', permissions=['notifications'])
     ctx.add_init_script("if(navigator.serviceWorker){ navigator.serviceWorker.register=async()=>({ fake:true }); } try{ Object.defineProperty(Notification,'permission',{get:()=>'granted'}); }catch(e){}")
     ctx.add_init_script("window.__seed="+json.dumps(seed, ensure_ascii=False)+";")
@@ -35,11 +35,6 @@ with sync_playwright() as p:
         u=r.request.url
         if 'firebasejs' in u: return r.fulfill(status=200, content_type='application/javascript', body=mock)
         if 'lucide' in u: return r.fulfill(status=200, content_type='application/javascript', body=lucide)
-        if 'api.github.com/repos/' in u:
-            enc=open(T+'/ext/out/2026-11-26.json.enc').read()
-            return r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin':'*'}, body=json.dumps([{'name':'2026-11-26.json.enc','size':len(enc),'download_url':'https://raw.githubusercontent.com/test/enc'}]))
-        if 'raw.githubusercontent.com/test/enc' in u:
-            return r.fulfill(status=200, content_type='text/plain', headers={'access-control-allow-origin':'*'}, body=open(T+'/ext/out/2026-11-26.json.enc').read())
         if 'api.alquran.cloud' in u:
             import re as _re
             m=_re.search(r'surah/(\d+)/quran-simple\?offset=(\d+)&limit=(\d+)', u); s_,o,l=int(m.group(1)),int(m.group(2)),int(m.group(3))

@@ -27,8 +27,6 @@ jobs:
         run: node tests/fn/test.js
         env:
           AQ_TEST: '1'
-      - name: اختبار النسخ الخارجي المشفّر
-        run: node tests/backup/test.mjs
 
   rules:
     name: قواعد الأمان

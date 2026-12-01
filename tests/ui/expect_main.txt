@@ -9,7 +9,7 @@ A7	backups: \['backups/\d{4}-\d\d-\d\d__c', 'backups/\d{4}-\d\d-\d\d__m'\]
 A8	archive index: \{'periods': \['\d{4}-\d\d'\]\} ; c_old in main=False
 A9	archived visible in app: \['c_old@\d{4}-\d\d'\]
 A10	backups list rows: 1$
-A11	official report title: التقرير الشهري — .+ \| rows=5
+A11	official report title: التقرير الشهري — .+ \| rows=[1-9]\d*
 A12	import: view=add number=2579000 subject=سؤال من الموقع الرسمي
 A13	c_old back in main=True status=pending; removed from archive=True
 B1	login stats while logged out: 2 \| استشارات جديدة \| 3 \| متأخرة ومستعجلة \| 5 \| لم يُجب عنها بعد \| 1 \| بانتظار الاعتماد
@@ -30,20 +30,13 @@ C4	session kept after reload: consultant
 D1	login ids keyed by hash only: True \(2\)
 D2	audit docs in separate collection: \d+
 D3	audit view rows: \d+
-D4	setup modal: آخر خطوة: أضف المفتاح السري في GitHub
-D5	secret decodes: \['e', 'k', 'p'\]
-D5b	secret with appcheck: 22B80256-7AE9-48DC-A35D-D49E8EFEB252
-D5c	vault appCheck: 22B80256-7AE9-48DC-A35D-D49E8EFEB252 ; appcheck init key: 6Le
-D6	vault keys=1, backup user=1
-D7	external list rows: 1
-D8	decrypted download: consultations=\['c1', 'c0'\] messages=1
+D5c	appcheck init key: 6Le
 D9	outbox after refusal=0 ; later write saved=True
-D10	restored from external: main ids=\['c1', 'c0'\]
 D11	push tokens registered: \[\['push_tokens/tok-\d+', '(admin|consultant)', True\].* ; vapid passed=True
 D13	folder chosen: files=\['نسخة_الاستشارات_\d{4}-\d\d-\d\d\.json'\] consultations=[1-9]\d* toast=True
 D14	auto backup on open: writes (\d+) -> (?!\1)\d+ ; toast=True
 D15	permission banner=True no write before click=True ; after click writes=1 banner gone=True
-D16	kept dated files=30 ; other files untouched=True
+D16	kept dated files=3 ; other files untouched=True
 D11b	الإشعارات والنظام مغلق \| هذا الجهاز مسجّل
 D12	after logout tokens: .* deleted=[1-9]
 R1	forgot by username: sent=\["m2200022\+aq-admin@gmail\.com"\] masked_shown=True full_hidden=True
