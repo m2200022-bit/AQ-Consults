@@ -44,6 +44,7 @@ R2	login with raw reset password: role=admin normalized=True
 R3	settings recovery fields: mine=m2200022\+aq-admin@gmail\.com consultant=m2200022\+aq-aqeel(-[a-z0-9]{4})?@gmail\.com
 R4	email change: verify sent=\["m2200022\+aq-boss@gmail\.com"\] pending=m2200022\+aq-boss@gmail\.com email kept=m2200022\+aq-admin@gmail\.com
 R5	after confirming: login works=admin ; login_ids email=m2200022\+aq-boss@gmail\.com pending=None
+R5b	backup account retired: active=False audit=True
 R6	login by email: admin
 R7	unknown user: True
 R8	consultant still logs in: consultant ; consultant email=m2200022\+aq-aqeel(-[a-z0-9]{4})?@gmail\.com

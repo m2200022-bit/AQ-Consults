@@ -1,7 +1,7 @@
 """يتحقق أن كل زر في النظام (data-action) مربوط بإجراء فعلي في ACTIONS، فلا يبقى زر لا يفعل شيئاً."""
 import os, re, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-s = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
+s = open(os.path.join(root, 'index.html'), encoding='utf-8').read() + open(os.path.join(root, 'app.js'), encoding='utf-8').read()
 used = set(re.findall(r'data-action="([a-z0-9-]+)"', s)) | set(re.findall(r"data-action='([a-z0-9-]+)'", s))
 start = s.index('const ACTIONS={')
 end = s.index('\n};', start)
