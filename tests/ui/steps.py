@@ -81,3 +81,16 @@ nav('settings'); page.fill('#pwCur','newpass9'); page.fill('#pwNew','abc'); page
 logout(); login('aqeel','abc'); dismiss(); log('C3 short self-chosen pw works: %s' % page.evaluate("window.__aq.state.user&&window.__aq.state.user.role"))
 page.reload(); page.wait_for_timeout(2500); dismiss(); log('C4 session kept after reload: %s' % page.evaluate("window.__aq.state.user&&window.__aq.state.user.role"))
 shot(page,'s05_consultant')
+# --- لقطات بصرية لكل الصفحات (للمقارنة عند تعديل التنسيقات) — تعمل فقط مع AQ_VISUAL=1 ---
+import os as _os
+if _os.environ.get('AQ_VISUAL'):
+    def jsnav(v): page.evaluate(f"document.querySelector('.nav [data-nav=\"{v}\"]').click()"); page.wait_for_timeout(600)
+    logout(); shot(page,'v_login'); page.set_viewport_size({'width':390,'height':844}); shot(page,'v_login_m'); page.set_viewport_size({'width':1366,'height':860})
+    login('admin','adm1n'); dismiss()
+    for w,suffix in [(1366,''),(390,'_m')]:
+        page.set_viewport_size({'width':w,'height':860 if w>500 else 844})
+        for v in ['dashboard','list','answered','kanban','closed','add','reports','messages','audit','trash','settings']:
+            jsnav(v); shot(page,'v_'+v+suffix)
+        jsnav('list'); page.evaluate("(()=>{ const r=document.querySelector('[data-open]'); r&&r.click(); })()")
+        page.wait_for_timeout(700); shot(page,'v_detail'+suffix)
+    page.set_viewport_size({'width':1366,'height':860})
