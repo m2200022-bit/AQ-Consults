@@ -50,3 +50,5 @@ R7	unknown user: True
 R8	consultant still logs in: consultant ; consultant email=m2200022\+aq-aqeel(-[a-z0-9]{4})?@gmail\.com
 I1	install banner: before_event=False after_event=True text_ok=True prompt_called=True gone_after=True remembered=True
 I2	manifest: \['manifest\.webmanifest', 'الاستشارات', '192x192:any,512x512:any,512x512:maskable', 'standalone'\]
+P1	closed list print buttons=True pdf html: hint=True question=True answer_head=True autoprint=True still_on_list=True
+P2	detail print: opened=True no_pdf_hint=True has_number_table=True

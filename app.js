@@ -1147,7 +1147,7 @@ function queuePanel(list, title, icon, tone, opts={}){
 }
 function consultTable(list, opts={}){
   if(!list.length) return emptyHtml(opts.emptyIcon||'inbox', opts.empty||'لا توجد استشارات', opts.emptyDesc||'');
-  const actions = isAdmin() && !opts.noActions;
+  const actions = (isAdmin() || opts.closed) && !opts.noActions;
   return `<div class="tbl-wrap"><table class="rtable"><thead><tr><th>الرقم</th><th>الموضوع</th><th>السائل</th><th>التاريخ</th><th>الحالة</th><th>${opts.closed?'الإغلاق':'المهلة'}</th>${actions?'<th></th>':''}</tr></thead><tbody>
     ${list.map(c=>`<tr class="clickable ${edgeClass(c)}" data-open="${c.id}">
       <td data-label="الرقم"><span class="num-badge">${esc(c.number)||'—'}</span></td>
@@ -1156,7 +1156,7 @@ function consultTable(list, opts={}){
       <td data-label="التاريخ">${esc(cDate(c))}</td>
       <td data-label="الحالة"><div class="chips">${stageChip(c)}${flagChips(c)}</div></td>
       <td data-label="${opts.closed?'الإغلاق':'المهلة'}">${opts.closed ? `<span class="sla done">${ic('lock','ico-sm')}${fmtDate(c.closedAt||c.publishedAt)}</span>` : slaChip(c)}</td>
-      ${actions?`<td data-label="" class="actions"><button class="btn btn-ghost btn-icon btn-sm" data-action="edit-row" data-id="${c.id}" title="تعديل">${ic('pencil')}</button><button class="btn btn-ghost btn-icon btn-sm" data-action="delete-row" data-id="${c.id}" title="نقل إلى سلة المهملات">${ic('trash-2')}</button></td>`:''}
+      ${actions?`<td data-label="" class="actions">${opts.closed?`<button class="btn btn-ghost btn-icon btn-sm" data-action="print-row" data-id="${c.id}" title="طباعة">${ic('printer')}</button><button class="btn btn-ghost btn-icon btn-sm" data-action="pdf-row" data-id="${c.id}" title="حفظ PDF">${ic('file-text')}</button>`:''}${isAdmin()?`<button class="btn btn-ghost btn-icon btn-sm" data-action="edit-row" data-id="${c.id}" title="تعديل">${ic('pencil')}</button><button class="btn btn-ghost btn-icon btn-sm" data-action="delete-row" data-id="${c.id}" title="نقل إلى سلة المهملات">${ic('trash-2')}</button>`:''}</td>`:''}
     </tr>`).join('')}</tbody></table></div>`;
 }
 function refreshSla(){
@@ -1492,6 +1492,8 @@ function detailView(){
           <h2 class="detail-title">${esc(c.subject)||'استشارة بدون عنوان'}</h2>
           <div class="chips">${stageChip(c)}${flagChips(c)}</div>
           <div class="btn-row no-print">
+            <button class="btn btn-ghost btn-icon btn-sm" data-action="print-consult" title="طباعة الاستشارة">${ic('printer')}</button>
+            <button class="btn btn-ghost btn-icon btn-sm" data-action="pdf-consult" title="حفظ PDF">${ic('file-text')}</button>
             <button class="btn btn-ghost btn-icon btn-sm" data-action="download-word" title="تنزيل ملف Word">${ic('file-down')}</button>
             ${admin?`<button class="btn btn-ghost btn-icon btn-sm" data-action="edit-consult" title="تعديل البيانات">${ic('pencil')}</button><button class="btn btn-ghost btn-icon btn-sm" data-action="delete-consult" title="نقل إلى سلة المهملات">${ic('trash-2')}</button>`:''}
           </div>
@@ -1859,6 +1861,43 @@ async function copyPublish(){
   if(!ok){ toast('تعذّر النسخ — لم يتم النشر','warn'); return; }
   const go=await confirmModal({ title:'تم نسخ الإجابة', text:'الصقها الآن في الموقع الرسمي. هل تريد تسجيل الاستشارة كمنشورة وإغلاقها؟', confirm:'نعم، نشر وإغلاق', icon:'clipboard-check' });
   if(go) publishConsult(c, true);
+}
+/* طباعة الاستشارة بكل تفاصيلها، أو حفظها PDF (من نافذة الطباعة نفسها: «حفظ بصيغة PDF») */
+function printConsult(c, asPdf){
+  if(!c) return;
+  const ans=sanitizeHtml(c.answer||c.draftAnswer||'');
+  const logo=state.settings.logoUrl?`<img src="${esc(state.settings.logoUrl)}" style="height:64px">`:'';
+  const status=(c.status==='declined' && c.closedAt) ? 'اعتذار — مغلقة' : stageLabel(c);
+  const rows=[['رقم الاستشارة',esc(c.number)||'—'],['تاريخ الاستشارة',esc(cDate(c))],['العنوان',esc(c.subject)||'—'],['الحالة',esc(status)],
+    ['السائل',esc(c.askerName)||'—'],['البلد',esc(c.askerCountry)||'—'],['الجنس',esc(c.askerGender)||'—'],['العمر',esc(c.askerAge)||'—'],
+    ['الحالة الاجتماعية',esc(c.askerMarital)||'—'],['التصنيف',esc(c.category)||'—'],['الأولوية',c.priority==='مستعجل'?'مستعجلة':'عادية'],['المستشار',esc(assignedName(c))]];
+  if(c.answeredAt) rows.push(['تاريخ الإجابة',esc(fmtDateTime(c.answeredAt))]);
+  if(c.publishedAt||c.closedAt) rows.push([c.status==='published'?'تاريخ النشر والإغلاق':'تاريخ الإغلاق',esc(fmtDateTime(c.publishedAt||c.closedAt))]);
+  const pairs=[]; for(let i=0;i<rows.length;i+=2) pairs.push(rows.slice(i,i+2));
+  const title='استشارة_'+(num(c)||c.id);
+  const html=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title>
+  <style>@page{size:A4;margin:15mm}body{font-family:'Sakkal Majalla','Traditional Arabic','Amiri',serif;color:#1c1414;font-size:15pt;margin:0;line-height:1.7}
+  .hd{display:flex;align-items:center;gap:14px;border-bottom:3px double #7A1F2E;padding-bottom:8px;margin-bottom:14px}.hd h1{margin:0;font-size:20pt;color:#7A1F2E}.hd p{margin:0;font-size:12pt;color:#666}
+  .ttl{display:flex;align-items:center;gap:12px;margin:0 0 12px}.ttl .n{background:#7A1F2E;color:#fff;border-radius:6px;padding:2px 12px;font-weight:bold;font-size:15pt}.ttl h2{margin:0;font-size:18pt}
+  table{width:100%;border-collapse:collapse;font-size:13pt;margin-bottom:14px}td{border:1px solid #c9bfb5;padding:5px 9px;vertical-align:top}td.k{background:#F6EDDA;font-weight:bold;width:17%;white-space:nowrap}
+  h3{font-size:16pt;color:#7A1F2E;margin:16px 0 6px;border-bottom:1px solid #e3d9ce;padding-bottom:3px}.box{white-space:pre-wrap}.ans{text-align:justify}.ans p{margin:0 0 8px}
+  .ft{margin-top:24px;font-size:11pt;color:#777;border-top:1px solid #ddd;padding-top:6px}
+  .hint{background:#FFF6D8;border:1px solid #E8C96A;padding:10px 14px;border-radius:8px;font-family:system-ui,sans-serif;font-size:12pt;margin-bottom:14px}
+  @media print{.hint{display:none}}</style></head><body>
+  ${asPdf?'<div class="hint">في نافذة الطباعة اختر الوجهة «حفظ بصيغة PDF» (Save as PDF)، ثم اضغط حفظ.</div>':''}
+  <div class="hd">${logo}<div><h1>مكتب الدكتور عقيل محمد المقطري</h1><p>نظام الاستشارات</p></div></div>
+  <div class="ttl"><span class="n">${esc(c.number)||'—'}</span><h2>${esc(c.subject)||'استشارة بدون عنوان'}</h2></div>
+  <table>${pairs.map(p=>`<tr>${p.map(([k,v])=>`<td class="k">${k}</td><td>${v}</td>`).join('')}${p.length<2?'<td class="k"></td><td></td>':''}</tr>`).join('')}</table>
+  <h3>السؤال</h3><div class="box">${esc(c.question||'—')}</div>
+  <h3>الإجابة${c.answeredAt?` <span style="font-size:12pt;color:#666;font-weight:normal">— ${esc(assignedName(c))}، ${esc(fmtDateTime(c.answeredAt))}، ${wordCount(ans)} كلمة</span>`:''}</h3>
+  <div class="ans">${ans||'<span style="color:#888">لم تُكتب الإجابة بعد</span>'}</div>
+  ${c.apologyReason?`<h3>سبب الاعتذار</h3><div class="box">${esc(c.apologyReason)}</div>`:''}
+  <div class="ft">طُبعت من نظام الاستشارات بتاريخ ${esc(fmtDateTime(nowIso()))}</div>
+  <script>window.onload=function(){setTimeout(function(){window.print()},450)}<\/script></body></html>`;
+  const w=window.open('', '_blank');
+  if(!w){ toast('اسمح بالنوافذ المنبثقة لهذا الموقع لتتم الطباعة','warn'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  logAudit((asPdf?'حفظ PDF للاستشارة ':'طباعة الاستشارة ')+num(c));
 }
 function downloadWord(){
   const c=current(); if(!c) return;
@@ -2746,6 +2785,10 @@ const ACTIONS={
   'edit-consult': ()=> setView('add',{editingId:state.detailId}),
   'delete-consult': ()=>{ const c=current(); if(c) softDelete(c); },
   'download-word': downloadWord,
+  'print-consult': ()=> printConsult(current(), false),
+  'pdf-consult':   ()=> printConsult(current(), true),
+  'print-row': el=> printConsult(state.consultations.find(x=>x.id===el.dataset.id), false),
+  'pdf-row':   el=> printConsult(state.consultations.find(x=>x.id===el.dataset.id), true),
   'copy-question': async ()=>{ const c=current(); try{ await navigator.clipboard.writeText(c.question||''); toast('تم نسخ السؤال'); }catch(e){ toast('تعذّر النسخ','warn'); } },
   'approve': ()=>{ const c=current(); if(c) approveAnswer(c); },
   'publish': ()=>{ const c=current(); if(c) publishConsult(c); },
