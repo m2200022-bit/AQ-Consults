@@ -89,3 +89,17 @@ page.click('#installBanner [data-action="install-app"]'); page.wait_for_timeout(
 log('I1 install banner: before_event=%s after_event=%s text_ok=%s prompt_called=%s gone_after=%s remembered=%s' % (before, shown, 'ثبّت النظام كتطبيق' in txt, page.evaluate("!!window.__promptShown"), not page.is_visible('#installBanner'), page.evaluate("localStorage.getItem('aq_installed')")=='1'))
 man=page.evaluate("(async()=>{ const l=document.querySelector('link[rel=manifest]'); const r=await fetch(l.href); const j=await r.json(); return [l.getAttribute('href'), j.short_name, j.icons.map(i=>i.sizes+':'+(i.purpose||'any')).join(','), j.display]; })()")
 log('I2 manifest: %s' % man)
+# --- طباعة الاستشارة / PDF ---
+try: dismiss()
+except Exception: pass
+page.evaluate("(()=>{ window.__printed=[]; window.open=function(){ const d={html:'',open(){},write(h){this.html+=h},close(){}}; window.__printed.push(d); return {document:d}; }; })()")
+nav('closed'); page.wait_for_timeout(700)
+nrow=page.locator('[data-action="print-row"]').count()
+if nrow:
+    page.evaluate("document.querySelector('[data-action=\"pdf-row\"]').click()"); page.wait_for_timeout(300)
+h=page.evaluate("(window.__printed[0]||{}).html||''")
+log('P1 closed list print buttons=%s pdf html: hint=%s question=%s answer_head=%s autoprint=%s still_on_list=%s' % (nrow>0, 'حفظ بصيغة PDF' in h, '<h3>السؤال</h3>' in h, 'الإجابة' in h, 'window.print()' in h, page.evaluate("window.__aq.state.view")=='closed'))
+page.evaluate("document.querySelector('tr[data-open]').click()"); page.wait_for_timeout(700)
+page.evaluate("document.querySelector('[data-action=\"print-consult\"]').click()"); page.wait_for_timeout(300)
+h2=page.evaluate("(window.__printed.slice(-1)[0]||{}).html||''")
+log('P2 detail print: opened=%s no_pdf_hint=%s has_number_table=%s' % (bool(h2), 'حفظ بصيغة PDF' not in h2, 'رقم الاستشارة' in h2))
