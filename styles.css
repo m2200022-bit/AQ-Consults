@@ -506,3 +506,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   body{background:#fff}
   .panel{box-shadow:none;break-inside:avoid}
 }
+/* انتقال الصفحات (انثناء وانطواء) */
+.page-warp{position:fixed;z-index:30;overflow:hidden;pointer-events:none;background:var(--bg,#faf7f2);border-radius:14px;
+  transform-origin:0% 100%;will-change:transform,opacity;backface-visibility:hidden;
+  box-shadow:0 18px 50px rgba(60,20,25,.22);animation:pageWarp .56s cubic-bezier(.55,.05,.35,1) forwards}
+@keyframes pageWarp{
+  0%{transform:perspective(1400px) none;opacity:1;border-radius:0}
+  35%{transform:perspective(1400px) rotateX(10deg) rotateY(-8deg) skewY(-2.5deg) scale(.97);opacity:1}
+  100%{transform:perspective(1400px) rotateX(62deg) rotateY(-26deg) skewY(-9deg) scale(.55) translate(-12%,-38%);opacity:0}}
+@media (max-width:760px){.page-warp{animation-duration:.42s}}

@@ -1013,7 +1013,7 @@ function shellHtml(){
     <aside class="sidebar ${state.sidebarOpen?'open':''} ${state.sidebarCollapsed?'collapsed':''}" id="sidebar">
       <div class="brand">${brandMark()}
         <div class="hide-c" style="min-width:0"><div class="brand-name">نظام الاستشارات</div><div class="brand-sub">مكتب الدكتور عقيل محمد المقطري</div>
-          <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncLabel"></span><span style="opacity:.6">·</span><span style="opacity:.75">الإصدار 4.3</span></div></div>
+          <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncLabel"></span><span style="opacity:.6">·</span><span style="opacity:.75">الإصدار 4.4</span></div></div>
       </div>
       <nav class="nav" id="nav">${navHtml()}</nav>
       <div class="sidebar-foot">
@@ -1073,8 +1073,36 @@ function setView(view, extra){
   if(extra) Object.assign(state, extra);
   const sb=$('sidebar'); if(sb) sb.classList.remove('open');
   document.querySelector('.scrim')?.classList.remove('on');
+  const warp=pageWarpStart();
   window.scrollTo(0,0);
   renderContent();
+  warp && warp();
+}
+/* انتقال الصفحات: الصفحة القديمة تنثني وتنطوي من زاويتها كاشفة الصفحة الجديدة تحتها.
+   خفيف: نسخة من الجزء الظاهر فقط، وتحريك transform وopacity فقط (على كرت الشاشة)، ثم تُحذف. */
+let warpLayer=null;
+function pageWarpStart(){
+  const c=$('content');
+  if(!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  if(navigator.webdriver && !window.__warpTest) return null;
+  if(warpLayer){ warpLayer.remove(); warpLayer=null; }
+  const r=c.getBoundingClientRect(), vh=innerHeight;
+  if(r.bottom<=0 || r.top>=vh) return null;
+  const top=Math.max(r.top,0), h=Math.min(r.bottom,vh)-top;
+  const clone=c.cloneNode(true);
+  clone.removeAttribute('id'); clone.classList.remove('fade-in');
+  clone.querySelectorAll('[id],[data-action],[data-open],[data-nav],[data-id]').forEach(el=>{ el.removeAttribute('id'); delete el.dataset.action; delete el.dataset.open; delete el.dataset.nav; delete el.dataset.id; });
+  clone.style.cssText=`margin:0;max-width:none;width:${r.width}px;transform:translateY(${r.top-top}px)`;
+  const L=document.createElement('div');
+  L.className='page-warp'; L.setAttribute('aria-hidden','true'); L.inert=true;
+  L.style.cssText=`top:${top}px;left:${r.left}px;width:${r.width}px;height:${h}px`;
+  L.appendChild(clone);
+  return ()=>{
+    document.body.appendChild(L); warpLayer=L;
+    const done=()=>{ L.remove(); if(warpLayer===L) warpLayer=null; };
+    L.addEventListener('animationend', done, { once:true });
+    setTimeout(done, 900);
+  };
 }
 function afterRender(){
   if(state.view==='detail') initDetail();

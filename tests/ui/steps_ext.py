@@ -103,3 +103,16 @@ page.evaluate("document.querySelector('tr[data-open]').click()"); page.wait_for_
 page.evaluate("document.querySelector('[data-action=\"print-consult\"]').click()"); page.wait_for_timeout(300)
 h2=page.evaluate("(window.__printed.slice(-1)[0]||{}).html||''")
 log('P2 detail print: opened=%s no_pdf_hint=%s has_number_table=%s' % (bool(h2), 'حفظ بصيغة PDF' not in h2, 'رقم الاستشارة' in h2))
+# --- انتقال الصفحات (انثناء) ---
+page.evaluate("window.__warpTest=true")
+nav('dashboard'); page.wait_for_timeout(900)
+t=page.evaluate("""(()=>{ const t0=performance.now(); document.querySelector('[data-nav="closed"]').click(); return performance.now()-t0; })()""")
+page.wait_for_timeout(120); during=page.locator('.page-warp').count(); ids_dup=page.evaluate("document.querySelectorAll('.page-warp [id],.page-warp [data-action]').length")
+if _os.environ.get('AQ_VISUAL'):
+    for i,ms in enumerate([140,280,420]):
+        page.evaluate("ms=>{ const a=document.querySelector('.page-warp')?.getAnimations()[0]; if(a){ a.pause(); a.currentTime=ms; } }", ms); shot(page,'warp_%d'%i)
+    page.evaluate("document.querySelector('.page-warp')?.getAnimations()[0]?.play()")
+page.wait_for_timeout(1000); after=page.locator('.page-warp').count()
+page.evaluate("window.__warpTest=false")
+log('W1 page warp: layer_during=%d clean_clone=%s removed_after=%s view=%s' % (during, ids_dup==0, after==0, page.evaluate("window.__aq.state.view")))
+print('WARP switch ms=%.1f' % t)
