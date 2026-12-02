@@ -223,18 +223,23 @@ function toast(msg, kind='ok'){
   const root=$('toastRoot'); if(!root) return;
   const icon = kind==='warn'?'triangle-alert':kind==='err'?'circle-x':'circle-check';
   const el=document.createElement('div'); el.className='toast '+kind;
-  el.innerHTML=ic(icon)+'<span>'+esc(msg)+'</span>';
+  el.setAttribute('role', kind==='err'?'alert':'status');
+  el.innerHTML=ic(icon)+'<span>'+esc(msg)+'</span>'+(kind==='err'?'<button type="button" class="toast-x" aria-label="إغلاق التنبيه">×</button>':'');
+  const gone=()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),320); };
+  const x=el.querySelector('.toast-x'); if(x) x.addEventListener('click', gone);
   root.appendChild(el); refreshIcons();
-  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),320); }, kind==='warn'||kind==='err'?5200:2800);
+  // رسائل الخطأ تبقى حتى يغلقها المستخدم ليتمكن من قراءتها
+  if(kind!=='err') setTimeout(gone, kind==='warn'?6500:3200);
 }
 let modalResolver=null;
 function openModal({icon='info', tone='', title='', text='', body='', wide=false, actions=[], onOpen}){
   return new Promise(resolve=>{
+    const back=modalResolver?modalReturn:document.activeElement;
     closeModal(null);
-    modalResolver=resolve;
-    $('modalRoot').innerHTML=`<div class="modal-ov" id="modalOv"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true">
+    modalResolver=resolve; modalReturn=back;
+    $('modalRoot').innerHTML=`<div class="modal-ov" id="modalOv"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"${title?' aria-labelledby="modalTitle"':''}>
       ${icon?`<div class="modal-ic ${tone}">${ic(icon,'ico-lg')}</div>`:''}
-      ${title?`<h3>${esc(title)}</h3>`:''}${text?`<p class="sub">${esc(text)}</p>`:''}${body}
+      ${title?`<h3 id="modalTitle">${esc(title)}</h3>`:''}${text?`<p class="sub">${esc(text)}</p>`:''}${body}
       <div class="modal-actions">${actions.map((a,i)=>`<button class="btn ${a.cls||'btn-ghost'}" data-modal-act="${i}">${a.icon?ic(a.icon):''}${esc(a.label)}</button>`).join('')}</div>
     </div></div>`;
     refreshIcons();
@@ -248,11 +253,24 @@ function openModal({icon='info', tone='', title='', text='', body='', wide=false
       closeModal(val);
     });
     if(onOpen) onOpen();
-    const first=$('modalRoot').querySelector('textarea,input'); if(first) setTimeout(()=>first.focus(),50);
+    const first=$('modalRoot').querySelector('textarea,input')||$('modalRoot').querySelector('.modal-actions button'); if(first) setTimeout(()=>first.focus(),50);
   });
 }
-function closeModal(val){ const r=modalResolver; modalResolver=null; $('modalRoot').innerHTML=''; if(r) r(val); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && modalResolver) closeModal(null); });
+let modalReturn=null;
+function closeModal(val){ const r=modalResolver, back=modalReturn; modalResolver=null; modalReturn=null; const had=!!$('modalRoot').innerHTML; $('modalRoot').innerHTML=''; if(r) r(val);
+  // إعادة التركيز إلى الزر الذي فتح النافذة
+  if(had && back && back.isConnected && typeof back.focus==='function' && !$('modalOv')) setTimeout(()=>{ if(!$('modalOv')) back.focus(); },0); }
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && modalResolver) closeModal(null);
+  // إبقاء التنقل بزر Tab داخل النافذة المفتوحة
+  if(e.key==='Tab' && $('modalOv')){
+    const f=[...$('modalOv').querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled && x.offsetParent!==null);
+    if(!f.length) return; const a=f[0], z=f[f.length-1];
+    if(!$('modalOv').contains(document.activeElement)){ e.preventDefault(); a.focus(); }
+    else if(e.shiftKey && document.activeElement===a){ e.preventDefault(); z.focus(); }
+    else if(!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus(); }
+  }
+});
 function confirmModal({title, text, confirm='تأكيد', icon='circle-help', danger=false}){
   return openModal({ icon, tone: danger?'danger':'', title, text, actions:[
     {label:confirm, cls: danger?'btn-danger-solid':'btn-primary', result:true},
@@ -995,7 +1013,7 @@ function shellHtml(){
     <aside class="sidebar ${state.sidebarOpen?'open':''} ${state.sidebarCollapsed?'collapsed':''}" id="sidebar">
       <div class="brand">${brandMark()}
         <div class="hide-c" style="min-width:0"><div class="brand-name">نظام الاستشارات</div><div class="brand-sub">مكتب الدكتور عقيل محمد المقطري</div>
-          <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncLabel"></span><span style="opacity:.6">·</span><span style="opacity:.75">الإصدار 4.2</span></div></div>
+          <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncLabel"></span><span style="opacity:.6">·</span><span style="opacity:.75">الإصدار 4.3</span></div></div>
       </div>
       <nav class="nav" id="nav">${navHtml()}</nav>
       <div class="sidebar-foot">

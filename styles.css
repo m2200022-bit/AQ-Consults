@@ -6,12 +6,12 @@
    ========================================================= */
 :root{
   --bg:#F7F3EC; --surface:#FFFFFF; --surface-2:#FAF6EF; --surface-3:#F1EADF;
-  --ink:#231B1C; --ink-soft:#655A58; --ink-faint:#9A8E8A; --border:#E7DED0; --border-strong:#D6C8B4;
+  --ink:#231B1C; --ink-soft:#655A58; --ink-faint:#6F6460; --border:#E7DED0; --border-strong:#D6C8B4;
   --primary:#7A1F2E; --primary-2:#62182A; --primary-100:#F5E7E9; --on-primary:#FFFFFF;
-  --gold:#B4863A; --gold-100:#F6EDDA; --gold-ink:#7C5A1F;
+  --gold:#B4863A; --gold-100:#F6EDDA; --gold-ink:#7C5A1F; --gold-strong:#8F6A2C; --on-gold:#FFFFFF;
   --danger:#B3261E; --danger-100:#FBE8E6;
-  --warn:#A86A12; --warn-100:#FCF1DA;
-  --ok:#2E7D4F; --ok-100:#E5F2EA;
+  --warn:#8A560C; --warn-100:#FCF1DA;
+  --ok:#276B43; --ok-100:#E5F2EA;
   --slate:#5A5E7A; --slate-100:#ECEDF4;
   --sidebar:#7A1F2E; --sidebar-2:#6A1A28; --sidebar-ink:#F7ECEA; --sidebar-accent:#E9C27A;
   --shadow-sm:0 1px 2px rgba(35,27,28,.05);
@@ -27,7 +27,7 @@
     --bg:#161112; --surface:#201819; --surface-2:#271E1F; --surface-3:#302627;
     --ink:#F3EBE7; --ink-soft:#C4B6B1; --ink-faint:#8F827E; --border:#3A2E2F; --border-strong:#4A3B3C;
     --primary:#D06C7E; --primary-2:#B95A6C; --primary-100:#3B2328; --on-primary:#1A0E10;
-    --gold:#D7AC5E; --gold-100:#3A301E; --gold-ink:#E6C686;
+    --gold:#D7AC5E; --gold-100:#3A301E; --gold-ink:#E6C686; --gold-strong:#D7AC5E; --on-gold:#1A0E10;
     --danger:#F27A70; --danger-100:#3E2220; --warn:#E5B04D; --warn-100:#3A301A; --ok:#62C38A; --ok-100:#1C3326;
     --slate:#A9ADCB; --slate-100:#2A2B38;
     --sidebar:#241619; --sidebar-2:#1D1214; --sidebar-ink:#F0E3E0;
@@ -39,7 +39,7 @@
   --bg:#161112; --surface:#201819; --surface-2:#271E1F; --surface-3:#302627;
   --ink:#F3EBE7; --ink-soft:#C4B6B1; --ink-faint:#8F827E; --border:#3A2E2F; --border-strong:#4A3B3C;
   --primary:#D06C7E; --primary-2:#B95A6C; --primary-100:#3B2328; --on-primary:#1A0E10;
-  --gold:#D7AC5E; --gold-100:#3A301E; --gold-ink:#E6C686;
+  --gold:#D7AC5E; --gold-100:#3A301E; --gold-ink:#E6C686; --gold-strong:#D7AC5E; --on-gold:#1A0E10;
   --danger:#F27A70; --danger-100:#3E2220; --warn:#E5B04D; --warn-100:#3A301A; --ok:#62C38A; --ok-100:#1C3326;
   --slate:#A9ADCB; --slate-100:#2A2B38;
   --sidebar:#241619; --sidebar-2:#1D1214; --sidebar-ink:#F0E3E0;
@@ -118,7 +118,7 @@ svg.ico-lg{width:22px;height:22px}
 .panel.tone-gold{border-top:3px solid var(--gold)}
 .panel.tone-primary{border-top:3px solid var(--primary)}
 .count{background:var(--primary);color:var(--on-primary);font-size:12px;font-weight:700;border-radius:999px;padding:0 8px;min-width:22px;height:22px;display:inline-grid;place-items:center}
-.count.warn{background:var(--warn);color:#fff}.count.gold{background:var(--gold);color:#fff}.count.danger{background:var(--danger);color:#fff}
+.count.warn{background:var(--warn);color:#fff}.count.gold{background:var(--gold-strong);color:var(--on-gold)}.count.danger{background:var(--danger);color:#fff}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .grid-2>.panel{margin-bottom:0}
 .grid-2+*{margin-top:18px}
@@ -144,8 +144,8 @@ svg.ico-lg{width:22px;height:22px}
 .btn:active{transform:translateY(1px)}
 .btn-primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
 .btn-primary:hover{background:var(--primary-2);border-color:var(--primary-2)}
-.btn-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
-.btn-gold:hover{filter:brightness(.95);background:var(--gold)}
+.btn-gold{background:var(--gold-strong);color:var(--on-gold);border-color:var(--gold-strong)}
+.btn-gold:hover{filter:brightness(.95);background:var(--gold-strong)}
 .btn-outline{background:transparent;color:var(--primary);border-color:var(--primary)}
 .btn-outline:hover{background:var(--primary-100)}
 .btn-danger{background:var(--danger-100);color:var(--danger);border-color:transparent}
@@ -159,7 +159,7 @@ svg.ico-lg{width:22px;height:22px}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
-input[type=text],input[type=password],input[type=date],input[type=number],input[type=search],select,textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:14px;background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=search],input[type=email],input[type=tel],input[type=url],input[type=time],select,textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:14px;background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-100)}
 input[readonly]{background:var(--surface-2);color:var(--ink-soft)}
 textarea{min-height:90px;resize:vertical;line-height:1.7}
@@ -488,6 +488,18 @@ table.rtable{width:100%;border-collapse:collapse;font-size:14px}
   .toasts{left:12px;right:12px}
   .toast{max-width:none}
 }
+/* ===== تحسينات الوصول والعرض (v4.3) ===== */
+:focus-visible{outline:2px solid var(--primary)!important;outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary)!important;outline-offset:1px}
+.toast .toast-x{all:unset;cursor:pointer;margin-inline-start:auto;padding:2px 6px;border-radius:6px;font-size:18px;line-height:1;opacity:.75}
+.toast .toast-x:hover{opacity:1}
+.toast{pointer-events:auto}
+.modal{box-shadow:0 1px 2px rgba(35,27,28,.06),0 12px 32px -6px rgba(35,27,28,.18),0 32px 64px -12px rgba(35,27,28,.16)}
+@media (max-width:720px){
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]),select,textarea{font-size:16px!important}
+  .inline-form{flex-wrap:wrap}.inline-form>input{flex:1 1 180px;min-width:0}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{
   .sidebar,.topbar,.no-print,.toasts,.modal-ov{display:none!important}
   .content{padding:0;max-width:none}
