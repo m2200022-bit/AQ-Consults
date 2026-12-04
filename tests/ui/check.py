@@ -1,7 +1,7 @@
 """يشغّل اختبارات الواجهة ويقارن كل خطوة بالنتيجة المتوقعة، ويفشل عند أي خطأ في الصفحة."""
 import os, re, subprocess, sys
 T = os.path.dirname(os.path.abspath(__file__))
-ALLOWED = [r'dropped refused ops']   # تحذير متوقع في اختبار رفض الكتابة
+ALLOWED = [r'dropped refused ops', r'write failed Error: unavailable', r'archive Error: unavailable']   # الأخيران: اختبار انقطاع الإنترنت   # تحذير متوقع في اختبار رفض الكتابة
 def run(script, expect):
     p = subprocess.run([sys.executable, os.path.join(T, script)], capture_output=True, text=True, timeout=900)
     out = p.stdout
@@ -24,6 +24,6 @@ def run(script, expect):
     print(f'== {script}: {len(got)} steps, {len(bad)} problems')
     for b in bad: print('  FAIL', b)
     return not bad
-ok = run('run.py', 'expect_main.txt') & run('run_legacy.py', 'expect_legacy.txt')
+ok = run('run.py', 'expect_main.txt') & run('run_legacy.py', 'expect_legacy.txt') & run('run_edge.py', 'expect_edge.txt')
 print('UI TESTS OK' if ok else 'UI TESTS FAILED')
 sys.exit(0 if ok else 1)

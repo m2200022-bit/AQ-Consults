@@ -1,0 +1,30 @@
+# حالات قاسية: نصوص طويلة بلا مسافات ورموز تعبيرية و1200 استشارة، وانقطاع الإنترنت، والتحقق من الحقول
+OVF_1366_dashboard	docW=1366 bad=\[\]$
+OVF_1366_list	docW=1366 bad=\[\]$
+OVF_1366_answered	docW=1366 bad=\[\]$
+OVF_1366_kanban	docW=1366 bad=\[\]$
+OVF_1366_add	docW=1366 bad=\[\]$
+OVF_1366_closed	docW=1366 bad=\[\]$
+OVF_1366_reports	docW=1366 bad=\[\]$
+OVF_1366_messages	docW=1366 bad=\[\]$
+OVF_1366_audit	docW=1366 bad=\[\]$
+OVF_1366_trash	docW=1366 bad=\[\]$
+OVF_1366_settings	docW=1366 bad=\[\]$
+OVF_1366_detail	docW=1366 bad=\[\]$
+OVF_390_dashboard	docW=390 bad=\[\]$
+OVF_390_list	docW=390 bad=\[\]$
+OVF_390_answered	docW=390 bad=\[\]$
+OVF_390_kanban	docW=390 bad=\[\]$
+OVF_390_add	docW=390 bad=\[\]$
+OVF_390_closed	docW=390 bad=\[\]$
+OVF_390_reports	docW=390 bad=\[\]$
+OVF_390_messages	docW=390 bad=\[\]$
+OVF_390_audit	docW=390 bad=\[\]$
+OVF_390_trash	docW=390 bad=\[\]$
+OVF_390_settings	docW=390 bad=\[\]$
+OVF_390_detail	docW=390 bad=\[\]$
+OFF1	after save: outbox=1 inStore=False localCount=1 toasts=.*سيُرسل تلقائياً
+OFF2	after reload offline: loggedIn=True outbox=1 visible=True
+OFF3	back online: outbox=0 inStore=True
+V1	maxlength=\[120, 60, 3, 250, 20000, 5000\] bad_age_blocked=True stays_on_add=True arabic_digits_ok=True
+V2	tooBig\(250KB\)=True tooBig\(10KB\)=False age120=True age200='العمر غير منطقي — تحقق منه'

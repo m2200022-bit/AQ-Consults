@@ -515,3 +515,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   35%{transform:perspective(1400px) rotateX(10deg) rotateY(-8deg) skewY(-2.5deg) scale(.97);opacity:1}
   100%{transform:perspective(1400px) rotateX(62deg) rotateY(-26deg) skewY(-9deg) scale(.55) translate(-12%,-38%);opacity:0}}
 @media (max-width:760px){.page-warp{animation-duration:.42s}}
+/* ===== صلابة النصوص الطويلة (4.5) ===== */
+/* أي كلمة طويلة بلا مسافات أو رابط طويل ينكسر داخل حدوده بدل أن يمدّ الصفحة */
+#content,.modal,.toast,.bubble,.pop-item{overflow-wrap:anywhere}
+.num-badge,.chip,.btn,.rtable th{overflow-wrap:normal}
+.detail-title{min-width:0}
+.meta-grid>*{min-width:0}
+/* عنوان الاستشارة في الجداول: سطران كحد أقصى، والعنوان الكامل يظهر عند المرور عليه وفي صفحة التفاصيل */
+.cell-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cell-sub{min-width:0;overflow:hidden}
+.rtable td{max-width:520px}
+/* الجوال: خط الحقول 16px حتى لا يكبّر آيفون الصفحة عند الكتابة */
+@media (max-width:760px){input[type=text],input[type=password],input[type=date],input[type=number],input[type=search],input[type=email],input[type=tel],input[type=url],select,textarea{font-size:16px}}

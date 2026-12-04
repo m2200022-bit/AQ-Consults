@@ -187,6 +187,18 @@ function sortByUrgency(list){ return list.slice().sort((a,b)=> urgencyRank(b)-ur
 const ALLOWED_TAGS = new Set(['B','STRONG','I','EM','U','BR','P','DIV','SPAN','UL','OL','LI','FONT','H1','H2','H3','H4','BLOCKQUOTE','SUP','SUB','HR']);
 const DROP_TAGS = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','LINK','META','SVG','MATH','TEMPLATE','NOSCRIPT','FORM','INPUT','BUTTON','TEXTAREA','SELECT','IMG','VIDEO','AUDIO','BASE']);
 const ALLOWED_STYLE = /^(font-family|font-size|font-weight|font-style|text-decoration|text-decoration-line|text-align|color|background-color|direction|line-height|margin-right|margin-left|padding-right|padding-left)$/i;
+/* حدود الإدخال: تحمي مستند الاستشارات (حده 1 ميغابايت في Firestore) من نص واحد ضخم */
+const LIM={ asker:120, country:60, subject:250, question:20000, notes:5000, answerBytes:200000 };
+const TOO_BIG_MSG='الإجابة أطول من الحد المسموح (نحو 200 ألف حرف بعد التنسيق). اختصرها أو الصقها نصاً بلا تنسيق';
+function tooBig(html){ try{ return new Blob([html]).size>LIM.answerBytes; }catch(e){ return false; } }
+function fieldProblem(f){
+  if(f.askerAge && !/^\d{1,3}$/.test(toLatinDigits(f.askerAge))) return 'العمر يُكتب أرقاماً فقط (مثال: 30)';
+  if(f.askerAge && +toLatinDigits(f.askerAge)>120) return 'العمر غير منطقي — تحقق منه';
+  if(String(f.question||'').length>LIM.question) return 'نص السؤال أطول من '+LIM.question.toLocaleString('ar')+' حرف';
+  if(String(f.subject||'').length>LIM.subject) return 'العنوان أطول من '+LIM.subject+' حرفاً';
+  return '';
+}
+function toLatinDigits(s){ return String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }
 function sanitizeHtml(html){
   const tpl=document.createElement('template'); tpl.innerHTML=String(html||'');
   const walk=(node)=>{
@@ -353,7 +365,7 @@ function applyOp(val, op){
 }
 const OUTBOX_KEY='aq_outbox_v1';
 let outbox = (()=>{ try{ return JSON.parse(lsGet(OUTBOX_KEY)||'[]'); }catch(e){ return []; } })();
-function saveOutbox(){ try{ localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); }catch(e){ console.warn('outbox save failed', e); } }
+function saveOutbox(){ try{ localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); }catch(e){ console.warn('outbox save failed', e); if(!saveOutbox.warned){ saveOutbox.warned=true; try{ toast('ذاكرة المتصفح ممتلئة: التعديلات غير المرسلة لن تبقى إذا أُغلقت الصفحة. أبقِ الصفحة مفتوحة حتى يعود الاتصال','err'); }catch(_){} } } }
 function recompute(k){
   let v = server[k]!=null ? clone(server[k]) : clone(DEFAULTS[k]);
   outbox.filter(o=>o.k===k).forEach(o=>{ v=applyOp(v,o); });
@@ -1013,7 +1025,7 @@ function shellHtml(){
     <aside class="sidebar ${state.sidebarOpen?'open':''} ${state.sidebarCollapsed?'collapsed':''}" id="sidebar">
       <div class="brand">${brandMark()}
         <div class="hide-c" style="min-width:0"><div class="brand-name">نظام الاستشارات</div><div class="brand-sub">مكتب الدكتور عقيل محمد المقطري</div>
-          <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncLabel"></span><span style="opacity:.6">·</span><span style="opacity:.75">الإصدار 4.4</span></div></div>
+          <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncLabel"></span><span style="opacity:.6">·</span><span style="opacity:.75">الإصدار 4.5</span></div></div>
       </div>
       <nav class="nav" id="nav">${navHtml()}</nav>
       <div class="sidebar-foot">
@@ -1179,7 +1191,7 @@ function consultTable(list, opts={}){
   return `<div class="tbl-wrap"><table class="rtable"><thead><tr><th>الرقم</th><th>الموضوع</th><th>السائل</th><th>التاريخ</th><th>الحالة</th><th>${opts.closed?'الإغلاق':'المهلة'}</th>${actions?'<th></th>':''}</tr></thead><tbody>
     ${list.map(c=>`<tr class="clickable ${edgeClass(c)}" data-open="${c.id}">
       <td data-label="الرقم"><span class="num-badge">${esc(c.number)||'—'}</span></td>
-      <td data-label="الموضوع"><div class="cell-title">${esc(c.subject)||'<span class="muted">بدون عنوان</span>'}</div>${c.category?`<div class="cell-sub">${ic('tag','ico-sm')}${esc(c.category)}</div>`:''}</td>
+      <td data-label="الموضوع"><div class="cell-title" title="${esc(c.subject)}">${esc(c.subject)||'<span class="muted">بدون عنوان</span>'}</div>${c.category?`<div class="cell-sub">${ic('tag','ico-sm')}${esc(c.category)}</div>`:''}</td>
       <td data-label="السائل">${esc(c.askerName)||'—'}${c.askerCountry?`<div class="cell-sub">${esc(c.askerCountry)}</div>`:''}</td>
       <td data-label="التاريخ">${esc(cDate(c))}</td>
       <td data-label="الحالة"><div class="chips">${stageChip(c)}${flagChips(c)}</div></td>
@@ -1325,7 +1337,7 @@ function trashView(){
   return `<div class="notice">${ic('info')}<span>الاستشارات المحذوفة تبقى هنا حتى تسترجعها أو تحذفها نهائياً.</span></div>
     <div class="panel"><div class="panel-head"><h3>${ic('trash-2')}سلة المهملات</h3>${list.length?`<span class="count">${list.length}</span>`:''}</div><div class="panel-body flush">
     ${list.length?`<div class="tbl-wrap"><table class="rtable"><thead><tr><th>الرقم</th><th>الموضوع</th><th>تاريخ الحذف</th><th>بواسطة</th><th></th></tr></thead><tbody>
-      ${list.map(c=>`<tr><td data-label="الرقم"><span class="num-badge">${esc(c.number)||'—'}</span></td><td data-label="الموضوع"><div class="cell-title">${esc(c.subject)||'—'}</div></td><td data-label="تاريخ الحذف">${fmtDateTime(c.deletedAt)}</td><td data-label="بواسطة">${esc(c.deletedBy)||'—'}</td>
+      ${list.map(c=>`<tr><td data-label="الرقم"><span class="num-badge">${esc(c.number)||'—'}</span></td><td data-label="الموضوع"><div class="cell-title" title="${esc(c.subject)}">${esc(c.subject)||'—'}</div></td><td data-label="تاريخ الحذف">${fmtDateTime(c.deletedAt)}</td><td data-label="بواسطة">${esc(c.deletedBy)||'—'}</td>
       <td data-label="" class="actions"><button class="btn btn-sm btn-outline" data-action="restore" data-id="${c.id}">${ic('rotate-ccw')}استرجاع</button> <button class="btn btn-sm btn-danger" data-action="perma-delete" data-id="${c.id}">${ic('trash-2')}حذف نهائي</button></td></tr>`).join('')}
     </tbody></table></div>`:emptyHtml('trash-2','سلة المهملات فارغة')}</div></div>`;
 }
@@ -1392,25 +1404,25 @@ function addFormView(){
       <div class="btn-row" style="margin-top:10px"><button class="btn btn-gold btn-sm" data-action="parse-paste">${ic('wand-sparkles')}تحليل وتعبئة الحقول</button><span class="muted">أو تتم التعبئة تلقائياً فور اللصق</span></div></div></div>`:''}
   <div class="panel"><div class="panel-head"><h3>${ic('file-text')}${e?'تعديل بيانات الاستشارة':'بيانات الاستشارة'}</h3></div><div class="panel-body">
     <div class="form-grid">
-      <div class="field"><label class="lbl">رقم الاستشارة</label><input type="text" id="f_number" value="${v('number')}" dir="ltr" style="text-align:right" placeholder="مثال: 2578293"><div id="dupWarn" class="muted hidden" style="color:var(--danger);margin-top:4px"></div></div>
+      <div class="field"><label class="lbl">رقم الاستشارة</label><input type="text" id="f_number" value="${v('number')}" maxlength="20" dir="ltr" style="text-align:right" placeholder="مثال: 2578293"><div id="dupWarn" class="muted hidden" style="color:var(--danger);margin-top:4px"></div></div>
       <div class="field"><label class="lbl">تاريخ الاستشارة</label><input type="date" id="f_date" value="${e?esc(e.date||''):todayStr()}"></div>
       <div class="field"><label class="lbl">التصنيف</label><select id="f_category"><option value="">— اختر —</option>${CATEGORIES.map(x=>`<option ${e&&e.category===x?'selected':''}>${x}</option>`).join('')}</select></div>
       <div class="field"><label class="lbl">المصدر</label><select id="f_source"><option value="">— اختر —</option>${SOURCES.map(x=>`<option ${(e?e.source===x:x==='الموقع الرسمي')?'selected':''}>${x}</option>`).join('')}</select></div>
     </div>
     <div class="form-grid">
-      <div class="field"><label class="lbl">اسم السائل</label><input type="text" id="f_asker" value="${v('askerName')}"></div>
-      <div class="field"><label class="lbl">البلد</label><input type="text" id="f_country" value="${v('askerCountry')}"></div>
+      <div class="field"><label class="lbl">اسم السائل</label><input type="text" id="f_asker" value="${v('askerName')}" maxlength="${LIM.asker}"></div>
+      <div class="field"><label class="lbl">البلد</label><input type="text" id="f_country" value="${v('askerCountry')}" maxlength="${LIM.country}"></div>
       <div class="field"><label class="lbl">الجنس</label><input type="text" id="f_gender" value="${v('askerGender')}" list="genderList"><datalist id="genderList"><option>ذكر</option><option>أنثى</option></datalist></div>
-      <div class="field"><label class="lbl">العمر</label><input type="text" id="f_age" value="${v('askerAge')}"></div>
+      <div class="field"><label class="lbl">العمر</label><input type="text" id="f_age" value="${v('askerAge')}" maxlength="3" inputmode="numeric" placeholder="مثال: 30"></div>
       <div class="field"><label class="lbl">الحالة الاجتماعية</label><input type="text" id="f_marital" value="${v('askerMarital')}" list="maritalList"><datalist id="maritalList"><option>أعزب</option><option>عزباء</option><option>متزوج</option><option>متزوجة</option><option>مطلق</option><option>مطلقة</option><option>أرمل</option><option>أرملة</option></datalist></div>
     </div>
-    <div class="field"><label class="lbl">عنوان الاستشارة</label><input type="text" id="f_subject" value="${v('subject')}"></div>
-    <div class="field"><label class="lbl">نص السؤال</label><textarea id="f_question" style="min-height:180px;font-family:var(--font-text);font-size:18px">${v('question')}</textarea></div>
+    <div class="field"><label class="lbl">عنوان الاستشارة</label><input type="text" id="f_subject" value="${v('subject')}" maxlength="${LIM.subject}"></div>
+    <div class="field"><label class="lbl">نص السؤال</label><textarea id="f_question" maxlength="${LIM.question}" style="min-height:180px;font-family:var(--font-text);font-size:18px">${v('question')}</textarea></div>
     <div class="field"><label class="lbl">الأولوية</label><div class="radio-cards">
       <label class="radio-card"><input type="radio" name="priority" value="عادي" ${(!e||e.priority!=='مستعجل')?'checked':''}><span><span class="t">${ic('circle','ico-sm')}عادية</span><span class="d">تصبح متأخرة بعد ${SLA.lateH} ساعة، ومستعجلة تلقائياً بعد ${SLA.autoUrgentH} ساعة</span></span></label>
       <label class="radio-card"><input type="radio" name="priority" value="مستعجل" ${e&&e.priority==='مستعجل'?'checked':''}><span><span class="t" style="color:var(--danger)">${ic('flame','ico-sm')}مستعجلة</span><span class="d">تظهر في أعلى قائمة المستشار، وتصبح متأخرة بعد ${SLA.lateH} ساعة</span></span></label>
     </div></div>
-    <div class="field"><label class="lbl">ملاحظات الإدارة</label><textarea id="f_notes" placeholder="ملاحظات داخلية">${v('internalNotes')}</textarea>
+    <div class="field"><label class="lbl">ملاحظات الإدارة</label><textarea id="f_notes" maxlength="${LIM.notes}" placeholder="ملاحظات داخلية">${v('internalNotes')}</textarea>
       <label class="check-line" style="margin-top:8px"><input type="checkbox" id="f_shownotes" ${e&&e.showNotesToConsultant?'checked':''}>إظهار هذه الملاحظة للمستشار</label></div>
     <div class="btn-row" style="margin-top:6px">
       <button class="btn btn-primary" data-action="save-consult">${ic(e?'save':'send')}${e?'حفظ التعديلات':'حفظ وإرسال إلى المستشار'}</button>
@@ -1454,6 +1466,7 @@ async function saveConsult(){
   const g=id=>($(id)?.value||'').trim();
   const fields={ number:g('f_number'), date:g('f_date')||todayStr(), askerName:g('f_asker'), askerCountry:g('f_country'), askerGender:g('f_gender'), askerAge:g('f_age'), askerMarital:g('f_marital'), subject:g('f_subject'), question:g('f_question'), category:g('f_category'), source:g('f_source'), internalNotes:g('f_notes'), showNotesToConsultant:!!$('f_shownotes')?.checked, priority:(document.querySelector('input[name=priority]:checked')||{}).value||'عادي' };
   if(!fields.subject && !fields.question){ toast('أدخل عنوان الاستشارة أو نص السؤال على الأقل','warn'); return; }
+  const bad=fieldProblem(fields); if(bad){ toast(bad,'warn'); return; }
   if(checkDup()){ toast('رقم الاستشارة '+fields.number+' مسجّل مسبقاً — تحقق من الرقم','warn'); return; }
   if(state.editingId){
     const c=state.consultations.find(x=>x.id===state.editingId); if(!c) return;
@@ -1701,6 +1714,7 @@ function scheduleAutosave(){ setAutosave('جارٍ الكتابة…'); clearTim
 async function autosaveNow(){
   const e=$('answerEditor'); const c=current(); if(!e||!c) return;
   const html=e.innerHTML; if(html===lastSaved || autosaveBusy) return;
+  if(tooBig(sanitizeHtml(html))){ setAutosave('الإجابة أكبر من الحد المسموح — لن تُحفظ حتى تُختصر','err'); return; }
   autosaveBusy=true; setAutosave('جارٍ الحفظ…','saving');
   const r=await enqueue({ k:'c', id:c.id, set:{ draftAnswer: sanitizeHtml(html), updatedAt: nowIso() }, guard:{ status:LEGACY_OUT.pending }, coalesce:'draft:'+c.id, silent:true, quiet:true });
   autosaveBusy=false;
@@ -1788,6 +1802,7 @@ async function submitAnswer(){
   const c=current(), e=$('answerEditor'); if(!c||!e) return;
   const html=sanitizeHtml(e.innerHTML).trim();
   if(!htmlToPlainText(html)){ toast('اكتب نص الإجابة أولاً','warn'); return; }
+  if(tooBig(html)){ toast(TOO_BIG_MSG,'warn'); return; }
   const ok=await confirmModal({ title:'إرسال الإجابة', text:'سيتم إرسال الإجابة ('+wordCount(html)+' كلمة) إلى الإدارة للاعتماد. متابعة؟', confirm:'إرسال', icon:'send' });
   if(!ok) return;
   submitting=true; stopAutosave();
@@ -2916,5 +2931,5 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && state
 /* التثبيت كتطبيق يتم عبر بيانات manifest المضمّنة أعلى الصفحة */
 /* تسجيل خدمة الخلفية مبكراً على الموقع: تساعد المتصفح على عرض «تثبيت التطبيق» وتجهّز الإشعارات */
 if(location.protocol==='https:') setTimeout(()=>getSwReg(), 3000);
-window.__aq = { state, sanitizeHtml, parseConsultationPaste, similarTo, flags, slaInfo, raw, server, parseAyahRef, archiveNow, searchAnswers, get outbox(){ return outbox; }, get flushing(){ return !!flushP; }, flush };
+window.__aq = { state, sanitizeHtml, tooBig, fieldProblem, parseConsultationPaste, similarTo, flags, slaInfo, raw, server, parseAyahRef, archiveNow, searchAnswers, get outbox(){ return outbox; }, get flushing(){ return !!flushP; }, flush };
 boot();
